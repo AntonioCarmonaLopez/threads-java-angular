@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: threads
+
+app:
+  threads:
+    count: 4
+
+server:
+  shutdown: graceful
+
+spring.lifecycle:
+  timeout-per-shutdown-phase: 30s

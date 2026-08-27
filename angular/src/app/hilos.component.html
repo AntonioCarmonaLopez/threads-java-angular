@@ -1,0 +1,32 @@
+<main class="thread-page">
+  <header class="thread-header">
+    <div>
+      <p class="eyebrow">Worker pool / runtime status</p>
+      <h1>Estado de los <em>hilos.</em></h1>
+      <p class="thread-intro">Consulta la capacidad configurada, los workers activos y las tareas que esperan en el pool de Spring Boot.</p>
+    </div>
+    @if (lastUpdated()) { <span class="updated">Actualizado {{ lastUpdated() | date:'HH:mm:ss' }}</span> }
+  </header>
+
+  @if (errorMessage()) { <div class="api-error">{{ errorMessage() }}</div> }
+  @if (status(); as currentStatus) {
+    <section class="thread-grid">
+      <article class="thread-hero" [class.running]="currentStatus.executionStatus === 'RUNNING'">
+        <span class="eyebrow">Estado global</span>
+        <strong>{{ currentStatus.executionStatus }}</strong>
+        <p>{{ currentStatus.activeWorkers > 0 ? 'Los workers disponibles están procesando tareas en paralelo.' : 'No hay tareas en ejecución.' }}</p>
+      </article>
+      <article class="thread-metric"><span class="metric-label">Workers configurados</span><strong>{{ currentStatus.configuredWorkers | number:'2.0-0' }}</strong><small>Pool fijo</small></article>
+      <article class="thread-metric"><span class="metric-label">Workers activos</span><strong>{{ currentStatus.activeWorkers | number:'2.0-0' }}</strong><small>Ejecutan en paralelo</small></article>
+      <article class="thread-metric"><span class="metric-label">Tareas esperando</span><strong>{{ currentStatus.waitingTasks | number:'2.0-0' }}</strong><small>Cola FIFO al saturarse</small></article>
+    </section>
+    <section class="thread-diagram">
+      <div class="diagram-heading"><span class="eyebrow">Workers del pool</span><span class="lock-badge">{{ currentStatus.activeWorkers }} ACTIVOS</span></div>
+      <div class="worker-line">
+        @for (worker of workerIndexes(); track worker) {
+          <div class="worker" [class.busy]="$index < currentStatus.activeWorkers"><span class="worker-index">0{{ $index + 1 }}</span><span class="worker-light"></span><strong>Worker {{ $index + 1 }}</strong><small>{{ $index < currentStatus.activeWorkers ? 'procesando tarea' : 'disponible' }}</small></div>
+        }
+      </div>
+    </section>
+  }
+</main>

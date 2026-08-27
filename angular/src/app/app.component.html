@@ -1,0 +1,171 @@
+<main class="shell">
+  <header class="topbar">
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <div>
+        <p class="eyebrow">Spring Boot / runtime monitor</p>
+        <h1>Threads <strong>Console</strong></h1>
+      </div>
+    </div>
+    <div class="connection-state"><span class="pulse"></span><span>API conectada</span><small>8080 / REST</small></div>
+  </header>
+
+  <section class="intro">
+    <div>
+      <p class="eyebrow accent">Protocolo de ejecución / 01</p>
+      <h2>El pool<br><em>está en marcha.</em></h2>
+      <p class="intro-copy">Encola trabajo simulado y observa cómo los workers disponibles ejecutan tareas en paralelo. Cuando el pool se llena, las tareas restantes esperan en una cola FIFO.</p>
+    </div>
+    <div class="rule-note"><span class="rule-number">POOL / 01</span><span>Workers concurrentes</span><strong>hasta la capacidad configurada</strong></div>
+  </section>
+
+  <section class="workspace-grid">
+    <aside class="create-panel">
+      <div class="panel-heading"><span class="section-index">01</span><h3>Nueva tarea</h3></div>
+      <p class="panel-description">Añade una tarea a la cola de procesamiento.</p>
+
+      <form [formGroup]="taskForm" (ngSubmit)="submitTask()">
+        <label for="name">Nombre de referencia</label>
+        <input id="name" type="text" formControlName="name" placeholder="Ej. Sincronizar inventario" maxlength="80">
+        @if (taskForm.controls.name.invalid && taskForm.controls.name.touched) {
+          <span class="field-error">Introduce un nombre válido.</span>
+        }
+
+        <label for="duration">Duración simulada <span>(ms)</span></label>
+        <div class="duration-input">
+          <input id="duration" type="number" formControlName="durationMs" min="0" max="60000" step="100">
+          <span>ms</span>
+        </div>
+        @if (taskForm.controls.durationMs.invalid && taskForm.controls.durationMs.touched) {
+          <span class="field-error">Usa un valor entre 0 y 60.000 ms.</span>
+        }
+
+        <label class="toggle-row" for="failure">
+          <span><strong>Simular fallo</strong><small>Comprueba la recuperación de la cola</small></span>
+          <input id="failure" type="checkbox" formControlName="simulateFailure">
+          <span class="toggle" aria-hidden="true"></span>
+        </label>
+
+        <button class="primary-button" type="submit" [disabled]="isSubmitting()">
+          <span>{{ isSubmitting() ? 'Encolando...' : 'Encolar tarea' }}</span><span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+      </form>
+      @if (errorMessage()) { <p class="api-error">{{ errorMessage() }}</p> }
+    </aside>
+
+    <section class="monitor-panel">
+      <div class="monitor-heading">
+        <div class="panel-heading"><span class="section-index">02</span><h3>Actividad de la cola</h3></div>
+        <div class="monitor-actions">
+          <button class="clear-button" type="button" (click)="clearTasks()" [disabled]="isClearing() || tasks().length === 0">
+            {{ isClearing() ? 'Limpiando...' : 'Limpiar tareas' }}
+          </button>
+          <label class="status-filter" for="status-filter">Filtrar estado</label>
+          <select id="status-filter" [value]="selectedStatus()" (change)="selectedStatus.set($any($event.target).value)">
+            <option value="ALL">Todos los estados</option>
+            <option value="QUEUED">En cola</option>
+            <option value="RUNNING">Ejecutando</option>
+            <option value="COMPLETED">Completadas</option>
+            <option value="FAILED">Fallidas</option>
+          </select>
+          @if (lastUpdated()) { <span class="updated">Actualizado {{ formatDate(lastUpdated()!.toISOString()) }}</span> }
+        </div>
+      </div>
+
+      <div class="metrics" aria-label="Resumen de tareas">
+        <div class="metric"><span class="metric-value">{{ tasks().length | number:'2.0-0' }}</span><span class="metric-label">Total</span></div>
+        <div class="metric queued"><span class="metric-value">{{ queuedCount | number:'2.0-0' }}</span><span class="metric-label">En espera</span></div>
+        <div class="metric running"><span class="metric-value">{{ runningCount | number:'2.0-0' }}</span><span class="metric-label">En curso</span></div>
+        <div class="metric done"><span class="metric-value">{{ finishedCount | number:'2.0-0' }}</span><span class="metric-label">Finalizadas</span></div>
+      </div>
+
+      @if (tasks().length > 0) {
+        <section class="queue-chart" aria-label="Distribución en tiempo real de la cola">
+          <div class="chart-donut" [style.background]="queueChartGradient()">
+            <div class="chart-donut-hole">
+              <strong>{{ tasks().length | number:'2.0-0' }}</strong>
+                <span>eventos</span>
+            </div>
+          </div>
+          <ul class="chart-legend">
+            @for (segment of queueChartSegments(); track segment.status) {
+              <li>
+                <span class="legend-dot" [style.background]="segment.color"></span>
+                <span class="legend-label">{{ segment.label }}</span>
+                <span class="legend-value">{{ segment.count }} · {{ segment.percentage | number:'1.0-0' }}%</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (tasks().length === 0) {
+        <div class="empty-state"><span class="empty-icon">+</span><strong>La cola está despejada</strong><p>Las tareas nuevas aparecerán aquí en orden de llegada.</p></div>
+      } @else if (visibleTasks.length === 0) {
+        <div class="empty-state filtered-empty"><span class="empty-icon">—</span><strong>No hay tareas con este estado</strong><p>Prueba con otro filtro para ver más actividad.</p></div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Orden</th><th>Tarea</th><th>Duración / estado</th><th>Estado</th><th>Finalización / estado</th></tr></thead>
+            <tbody>
+              @for (task of visibleTasks; track task.id) {
+                <tr class="task-row" [class.active-row]="task.status === 'RUNNING'"
+                    [class.expanded-row]="expandedTaskId() === task.id"
+                    [attr.aria-expanded]="expandedTaskId() === task.id"
+                    tabindex="0" (click)="toggleTask(task)" (keydown)="handleTaskKeydown($event, task)">
+                  <td><span class="sequence">{{ task.sequence + 1 | number:'2.0-0' }}</span></td>
+                  <td>
+                    <strong>{{ task.name }}</strong>
+                    @if (task.retryCount > 0) { <small class="retry-note">Falló · reencolada (intento {{ task.retryCount + 1 }})</small> }
+                    @if (task.error) { <small class="error-note">{{ task.error }}</small> }
+                  </td>
+                  <td>
+                    @if (task.startedAt && task.finishedAt) {
+                      <span class="mono">{{ executionDuration(task.startedAt, task.finishedAt) }}</span>
+                    } @else {
+                      <span class="status" [class]="task.status.toLowerCase()"><span></span>{{ statusLabel(task.status) }}</span>
+                    }
+                  </td>
+                  <td><span class="status" [class]="task.status.toLowerCase()"><span></span>{{ statusLabel(task.status) }}</span></td>
+                  <td class="completion-cell">
+                    @if (task.finishedAt) {
+                      <span class="mono">{{ formatDate(task.finishedAt) }}</span>
+                    } @else {
+                      <span class="status" [class]="task.status.toLowerCase()"><span></span>{{ statusLabel(task.status) }}</span>
+                    }
+                  </td>
+                </tr>
+                @if (expandedTaskId() === task.id) {
+                  <tr class="detail-row">
+                    <td colspan="5">
+                      @if (detailLoading()) {
+                        <div class="detail-loading"><span class="spinner"></span> Consultando estado en Spring Boot...</div>
+                      } @else if (detailError()) {
+                        <div class="detail-error">{{ detailError() }}</div>
+                      } @else if (expandedTask) {
+                        <div class="task-detail">
+                          <div class="detail-title"><span>Estado actual</span><strong>{{ statusLabel(expandedTask.status) }}</strong></div>
+                          <dl>
+                            <div><dt>Identificador</dt><dd class="mono">{{ expandedTask.id }}</dd></div>
+                            <div><dt>Secuencia FIFO</dt><dd class="mono">#{{ expandedTask.sequence + 1 | number:'2.0-0' }}</dd></div>
+                            <div><dt>Encolada</dt><dd class="mono">{{ formatDate(expandedTask.queuedAt) }}</dd></div>
+                            <div><dt>Inicio</dt><dd class="mono">{{ formatDate(expandedTask.startedAt) }}</dd></div>
+                            <div><dt>Finalización</dt><dd class="mono">{{ formatDate(expandedTask.finishedAt) }}</dd></div>
+                            @if (expandedTask.retryCount > 0) { <div><dt>Reintentos</dt><dd class="retry-detail">Falló y se reencoló · intento {{ expandedTask.retryCount + 1 }}</dd></div> }
+                            @if (expandedTask.error) { <div><dt>Error</dt><dd class="detail-error">{{ expandedTask.error }}</dd></div> }
+                          </dl>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </section>
+
+  <footer><span>THREADS / 2026</span><span>Procesamiento en memoria · FIFO garantizado</span></footer>
+</main>
