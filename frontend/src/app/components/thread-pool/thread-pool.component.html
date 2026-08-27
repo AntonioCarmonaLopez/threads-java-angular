@@ -1,0 +1,93 @@
+<div class="container">
+  <header>
+    <h1>🧵 Thread Pool Simulator</h1>
+    <p class="subtitle">Encola trabajos y observa cómo los workers los ejecutan en paralelo</p>
+  </header>
+
+  <!-- Job Submission Form -->
+  <section class="card form-card">
+    <h2>Encolar nuevo trabajo</h2>
+    <div class="form-row">
+      <input type="text" [(ngModel)]="jobName" placeholder="Nombre del trabajo" class="input" />
+      <label>
+        Duración (s):
+        <input type="number" [(ngModel)]="jobDuration" min="1" max="30" class="input duration-input" />
+      </label>
+      <button (click)="submit()" class="btn btn-primary">Encolar Job</button>
+      <button (click)="reset()" class="btn btn-danger">Reset</button>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats" *ngIf="status">
+    <div class="stat-card">
+      <span class="stat-value">{{ status.poolSize }}</span>
+      <span class="stat-label">Workers totales</span>
+    </div>
+    <div class="stat-card running">
+      <span class="stat-value">{{ status.activeWorkers }}</span>
+      <span class="stat-label">Workers activos</span>
+    </div>
+    <div class="stat-card queued">
+      <span class="stat-value">{{ status.queueSize }}</span>
+      <span class="stat-label">En cola (FIFO)</span>
+    </div>
+    <div class="stat-card completed">
+      <span class="stat-value">{{ completedJobs.length }}</span>
+      <span class="stat-label">Completados</span>
+    </div>
+  </section>
+
+  <!-- Workers Panel -->
+  <section class="card" *ngIf="status">
+    <h2>Workers del Pool ({{ status.poolSize }} slots)</h2>
+    <div class="workers-grid">
+      <div *ngFor="let w of workers"
+           class="worker-slot"
+           [class.active]="getWorkerJob(w) !== undefined"
+           [class.idle]="getWorkerJob(w) === undefined">
+        <div class="worker-header">
+          <span class="worker-icon">⚙️</span>
+          <span class="worker-label">Worker {{ w + 1 }}</span>
+          <span class="badge" [class.badge-running]="getWorkerJob(w)"
+                              [class.badge-idle]="!getWorkerJob(w)">
+            {{ getWorkerJob(w) ? 'RUNNING' : 'IDLE' }}
+          </span>
+        </div>
+        <div class="worker-body" *ngIf="getWorkerJob(w) as job">
+          <span class="job-name">{{ job.name }}</span>
+          <span class="job-duration">{{ job.durationSeconds }}s</span>
+        </div>
+        <div class="worker-body empty" *ngIf="!getWorkerJob(w)">
+          <span>—</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIFO Queue -->
+  <section class="card" *ngIf="queuedJobs.length > 0">
+    <h2>Cola FIFO ({{ queuedJobs.length }} esperando)</h2>
+    <div class="queue-list">
+      <div *ngFor="let job of queuedJobs; let i = index" class="queue-item">
+        <span class="queue-position">{{ i + 1 }}</span>
+        <span class="job-name">{{ job.name }}</span>
+        <span class="job-duration">{{ job.durationSeconds }}s</span>
+        <span class="badge badge-queued">QUEUED</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Completed Jobs -->
+  <section class="card" *ngIf="completedJobs.length > 0">
+    <h2>Trabajos completados</h2>
+    <div class="completed-list">
+      <div *ngFor="let job of completedJobs" class="completed-item">
+        <span class="check">✅</span>
+        <span class="job-name">{{ job.name }}</span>
+        <span class="job-duration">{{ job.durationSeconds }}s</span>
+        <span class="badge badge-completed">COMPLETED</span>
+      </div>
+    </div>
+  </section>
+</div>
