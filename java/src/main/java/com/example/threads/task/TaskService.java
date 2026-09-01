@@ -55,20 +55,22 @@ public class TaskService {
     }
 
     public ThreadStatusSnapshot getThreadStatus() {
-        int runningTasks = (int) tasks.values().stream()
+        List<TaskSnapshot> runningTasks = tasks.values().stream()
             .map(TaskRecord::snapshot)
             .filter(task -> task.status() == TaskStatus.RUNNING)
-            .count();
+            .sorted(Comparator.comparingLong(TaskSnapshot::sequence))
+            .toList();
         int waitingTasks = (int) tasks.values().stream()
             .map(TaskRecord::snapshot)
             .filter(task -> task.status() == TaskStatus.QUEUED)
             .count();
         return new ThreadStatusSnapshot(
             threadPoolProperties.count(),
-            runningTasks,
+            runningTasks.size(),
             waitingTasks,
             false,
-            runningTasks > 0 ? "RUNNING" : waitingTasks > 0 ? "WAITING" : "IDLE");
+            !runningTasks.isEmpty() ? "RUNNING" : waitingTasks > 0 ? "WAITING" : "IDLE",
+            runningTasks.stream().map(TaskSnapshot::name).toList());
     }
 
     private void execute(TaskRecord task) {

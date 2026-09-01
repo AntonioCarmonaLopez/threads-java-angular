@@ -34,6 +34,8 @@ class TaskServiceTest {
         org.junit.jupiter.api.Assertions.assertEquals(TaskStatus.QUEUED, service.get(queuedTasks.get(3).id()).status());
         org.junit.jupiter.api.Assertions.assertEquals(3, service.getThreadStatus().activeWorkers());
         org.junit.jupiter.api.Assertions.assertEquals(1, service.getThreadStatus().waitingTasks());
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("task-0", "task-1", "task-2"),
+            service.getThreadStatus().activeTaskNames());
 
         awaitTerminalStates(service, queuedTasks);
         List<TaskSnapshot> completedTasks = queuedTasks.stream().map(task -> service.get(task.id())).toList();

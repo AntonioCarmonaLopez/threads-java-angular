@@ -24,7 +24,7 @@
       <div class="diagram-heading"><span class="eyebrow">Workers del pool</span><span class="lock-badge">{{ currentStatus.activeWorkers }} ACTIVOS</span></div>
       <div class="worker-line">
         @for (worker of workerIndexes(); track worker) {
-          <div class="worker" [class.busy]="$index < currentStatus.activeWorkers"><span class="worker-index">0{{ $index + 1 }}</span><span class="worker-light"></span><strong>Worker {{ $index + 1 }}</strong><small>{{ $index < currentStatus.activeWorkers ? 'procesando tarea' : 'disponible' }}</small></div>
+          <div class="worker" [class.busy]="$index < currentStatus.activeWorkers"><span class="worker-index">{{ $index < currentStatus.activeWorkers ? currentStatus.activeTaskNames[$index] : '--' }}</span><span class="worker-light"></span><strong>Worker {{ $index + 1 }}</strong><small>{{ $index < currentStatus.activeWorkers ? 'procesando tarea' : 'disponible' }}</small></div>
         }
       </div>
     </section>

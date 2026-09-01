@@ -9,6 +9,7 @@ export interface ThreadStatusSnapshot {
   waitingTasks: number;
   sequentialLockActive: boolean;
   executionStatus: 'IDLE' | 'WAITING' | 'RUNNING';
+  activeTaskNames: string[];
 }
 
 @Injectable({ providedIn: 'root' })
