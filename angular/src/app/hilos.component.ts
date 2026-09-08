@@ -30,7 +30,7 @@ export class HilosComponent {
     ).subscribe(status => {
       if (status) {
         this.status.set(status);
-        this.workerIndexes.set(Array.from({ length: status.configuredWorkers }, (_, index) => index));
+        this.workerIndexes.set(Array.from({ length: status.activeVirtualThreads }, (_, index) => index));
         this.errorMessage.set('');
         this.lastUpdated.set(new Date());
       }

@@ -5,7 +5,6 @@
 /home/antonio/ws/threads/java/src/main/java/com/example/threads/api/TaskController.java
 /home/antonio/ws/threads/java/src/main/java/com/example/threads/api/ThreadStatusController.java
 /home/antonio/ws/threads/java/src/main/java/com/example/threads/config/ThreadPoolConfig.java
-/home/antonio/ws/threads/java/src/main/java/com/example/threads/config/ThreadPoolProperties.java
 /home/antonio/ws/threads/java/src/main/java/com/example/threads/config/WebConfig.java
 /home/antonio/ws/threads/java/src/main/java/com/example/threads/task/TaskNotFoundException.java
 /home/antonio/ws/threads/java/src/main/java/com/example/threads/task/TaskRecord.java

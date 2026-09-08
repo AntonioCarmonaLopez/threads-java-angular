@@ -1,6 +1,5 @@
 package com.example.threads.task;
 
-import com.example.threads.config.ThreadPoolProperties;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -14,14 +13,12 @@ import java.util.concurrent.atomic.AtomicLong;
 public class TaskService {
 
     private final ExecutorService executor;
-    private final ThreadPoolProperties threadPoolProperties;
     private final AtomicLong sequenceGenerator = new AtomicLong();
     private final Map<UUID, TaskRecord> tasks = new ConcurrentHashMap<>();
     private final Map<UUID, Future<?>> taskFutures = new ConcurrentHashMap<>();
 
-    public TaskService(ExecutorService executor, ThreadPoolProperties threadPoolProperties) {
+    public TaskService(ExecutorService executor) {
         this.executor = executor;
-        this.threadPoolProperties = threadPoolProperties;
     }
 
     public TaskSnapshot enqueue(String name, long durationMs, boolean simulateFailure) {
@@ -65,10 +62,8 @@ public class TaskService {
             .filter(task -> task.status() == TaskStatus.QUEUED)
             .count();
         return new ThreadStatusSnapshot(
-            threadPoolProperties.count(),
             runningTasks.size(),
             waitingTasks,
-            false,
             !runningTasks.isEmpty() ? "RUNNING" : waitingTasks > 0 ? "WAITING" : "IDLE",
             runningTasks.stream().map(TaskSnapshot::name).toList());
     }

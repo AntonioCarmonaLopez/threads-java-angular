@@ -2,10 +2,6 @@ spring:
   application:
     name: threads
 
-app:
-  threads:
-    count: 4
-
 server:
   shutdown: graceful
 

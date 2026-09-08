@@ -13,4 +13,3 @@ com/example/threads/api/TaskController.class
 com/example/threads/task/TaskStatus.class
 com/example/threads/task/TaskRecord.class
 com/example/threads/config/WebConfig.class
-com/example/threads/config/ThreadPoolProperties.class

@@ -1,6 +1,5 @@
 package com.example.threads.task;
 
-import com.example.threads.config.ThreadPoolProperties;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -22,19 +21,18 @@ class TaskServiceTest {
     }
 
     @Test
-        void runsTasksOnAvailableWorkersAndQueuesExcessTasks() throws Exception {
-        executor = Executors.newFixedThreadPool(3);
-        TaskService service = new TaskService(executor, new ThreadPoolProperties(3));
+    void runsTasksConcurrentlyOnVirtualThreads() throws Exception {
+        executor = Executors.newVirtualThreadPerTaskExecutor();
+        TaskService service = new TaskService(executor);
 
         List<TaskSnapshot> queuedTasks = IntStream.range(0, 4)
             .mapToObj(index -> service.enqueue("task-" + index, 250, false))
                 .toList();
 
-        awaitRunningTasks(service, queuedTasks.subList(0, 3));
-        org.junit.jupiter.api.Assertions.assertEquals(TaskStatus.QUEUED, service.get(queuedTasks.get(3).id()).status());
-        org.junit.jupiter.api.Assertions.assertEquals(3, service.getThreadStatus().activeWorkers());
-        org.junit.jupiter.api.Assertions.assertEquals(1, service.getThreadStatus().waitingTasks());
-        org.junit.jupiter.api.Assertions.assertEquals(List.of("task-0", "task-1", "task-2"),
+        awaitRunningTasks(service, queuedTasks);
+        org.junit.jupiter.api.Assertions.assertEquals(4, service.getThreadStatus().activeVirtualThreads());
+        org.junit.jupiter.api.Assertions.assertEquals(0, service.getThreadStatus().waitingTasks());
+        org.junit.jupiter.api.Assertions.assertEquals(List.of("task-0", "task-1", "task-2", "task-3"),
             service.getThreadStatus().activeTaskNames());
 
         awaitTerminalStates(service, queuedTasks);
@@ -45,13 +43,13 @@ class TaskServiceTest {
         org.junit.jupiter.api.Assertions.assertTrue(completedTasks.stream()
                 .allMatch(task -> task.status() == TaskStatus.COMPLETED));
         org.junit.jupiter.api.Assertions.assertTrue(completedTasks.get(3).startedAt()
-            .isAfter(completedTasks.get(0).finishedAt()));
+            .isBefore(completedTasks.get(0).finishedAt()));
     }
 
     @Test
     void failureIsRetriedAndDoesNotBlockFollowingTasks() throws Exception {
-        executor = Executors.newFixedThreadPool(2);
-        TaskService service = new TaskService(executor, new ThreadPoolProperties(2));
+        executor = Executors.newVirtualThreadPerTaskExecutor();
+        TaskService service = new TaskService(executor);
 
         TaskSnapshot failed = service.enqueue("failed", 10, true);
         TaskSnapshot following = service.enqueue("following", 10, false);
@@ -64,8 +62,8 @@ class TaskServiceTest {
 
     @Test
     void unknownTaskIsRejected() {
-        executor = Executors.newFixedThreadPool(1);
-        TaskService service = new TaskService(executor, new ThreadPoolProperties(1));
+        executor = Executors.newVirtualThreadPerTaskExecutor();
+        TaskService service = new TaskService(executor);
         UUID unknownId = UUID.randomUUID();
 
         org.junit.jupiter.api.Assertions.assertThrows(TaskNotFoundException.class, () -> service.get(unknownId));
@@ -73,8 +71,8 @@ class TaskServiceTest {
 
     @Test
     void returnsAllTasksInCreationOrder() {
-        executor = Executors.newFixedThreadPool(1);
-        TaskService service = new TaskService(executor, new ThreadPoolProperties(1));
+        executor = Executors.newVirtualThreadPerTaskExecutor();
+        TaskService service = new TaskService(executor);
 
         service.enqueue("first", 100, false);
         service.enqueue("second", 100, false);
@@ -85,8 +83,8 @@ class TaskServiceTest {
 
     @Test
     void clearsAndCancelsAllTasks() throws Exception {
-        executor = Executors.newFixedThreadPool(1);
-        TaskService service = new TaskService(executor, new ThreadPoolProperties(1));
+        executor = Executors.newVirtualThreadPerTaskExecutor();
+        TaskService service = new TaskService(executor);
         TaskSnapshot completed = service.enqueue("completed", 0, false);
         TaskSnapshot waiting = service.enqueue("waiting", 1_000, false);
 

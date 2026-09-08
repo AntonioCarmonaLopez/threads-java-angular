@@ -4,10 +4,8 @@ import { Observable } from 'rxjs';
 import { CreateTaskRequest, TaskSnapshot } from './task.model';
 
 export interface ThreadStatusSnapshot {
-  configuredWorkers: number;
-  activeWorkers: number;
+  activeVirtualThreads: number;
   waitingTasks: number;
-  sequentialLockActive: boolean;
   executionStatus: 'IDLE' | 'WAITING' | 'RUNNING';
   activeTaskNames: string[];
 }

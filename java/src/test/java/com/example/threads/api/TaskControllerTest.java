@@ -88,8 +88,8 @@ class TaskControllerTest {
                                         .string("X-Frame-Options", "DENY"))
                                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                                         .string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
-                                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.configuredWorkers")
-                                        .value(4))
+                                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.activeVirtualThreads")
+                                        .isNumber())
                                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.executionStatus")
                                         .value(org.hamcrest.Matchers.isOneOf("IDLE", "WAITING", "RUNNING")));
                     }

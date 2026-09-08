@@ -1,2 +1,2 @@
-- lanzar app con hilos->mvn spring-boot:run -Dspring-boot.run.arguments="--app.threads.count=4"
+- lanzar app con hilos virtuales->mvn spring-boot:run
 - lanzar front->ng serve --open
